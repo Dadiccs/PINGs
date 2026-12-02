@@ -1,0 +1,413 @@
+@font-face {
+    font-family: "DMT";
+    src: url("fonts/DMTLLVarSupsi-[SIZE,ROTA,wght].woff2") format("woff2");
+}
+
+:root {
+    --gap: clamp(4px, 0.7vw, 11px);
+    --padding: clamp(5px, 0.7vw, 11px);
+    --color-pl1: #ff1618;
+    --color-pl2: #2317ff;
+    --grigio-scuro: #adadad;
+    --grigio-chiaro: #dadada;
+}
+
+body {
+    margin: 0;
+    background-color: var(--grigio-scuro);
+    font-family: sans-serif;
+    color: #000;
+}
+
+.pagina {
+    padding: var(--padding);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.blocco {
+    background-color: var(--grigio-chiaro);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Etichette piccole, stesso stile dei bbox-orizzontale-valore */
+.etichetta {
+    position: absolute;
+    font-family: sans-serif;
+    font-size: 8.5px;
+    color: #000;
+    padding: 1px 6px;
+    border-radius: 3px;
+    z-index: 3;
+    pointer-events: none;
+}
+.etichetta.bianca { color: #fff; }
+.in-basso-sx { bottom: 6px; left: 6px; }
+.in-basso-dx { bottom: 6px; right: 6px; background: rgba(0, 0, 0, 0.1); }
+.in-alto-sx { top: 6px; left: 6px; }
+.in-basso-centro { bottom: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+/* Le sezioni dopo la partita compaiono solo dopo aver vinto */
+body:not(.sbloccato) .dopo-vittoria { display: none; }
+
+/* ===== 1 · PARTITA ===== */
+.partita {
+    aspect-ratio: 16 / 9;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(12px, 2vw, 28px);
+    cursor: ns-resize;
+    touch-action: none;
+}
+.quadrato-led {
+    position: relative;
+    height: 60%;
+    aspect-ratio: 1 / 1;
+}
+.schermo-led {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.schermo-led canvas { width: 100%; height: 100%; display: block; }
+
+.paddle {
+    position: absolute;
+    width: 36px;
+    height: 21%;
+    top: var(--pos-y, 50%);
+    transform: translateY(-50%);
+}
+.paddle.rosso { left: -60px; background-color: var(--color-pl1); }
+.paddle.blu { right: -60px; background-color: var(--color-pl2); }
+
+.punti {
+    position: absolute;
+    top: -26px;
+    display: flex;
+    gap: 4px;
+}
+.punti.pl1 { left: 0; --c: var(--color-pl1); }
+.punti.pl2 { right: 0; --c: var(--color-pl2); }
+.punto {
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid var(--c);
+}
+.punto.pieno { background: var(--c); }
+
+/* Titolo sopra la matrice, frase e stato sotto */
+.titolo-partita {
+    margin: 0 0 14px;   /* lascia spazio ai pallini del punteggio */
+    font-family: "DMT";
+    font-weight: normal;
+    font-size: clamp(32px, 4vw, 56px);
+    line-height: 1;
+    font-variation-settings: 'wght' 500, 'ROTA' 0, 'SIZE' 0;
+}
+.sotto-matrice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 72px;
+    text-align: center;
+    font-family: sans-serif;
+}
+.frase { margin: 0; font-size: 14px; }
+.stato { margin: 0; font-size: 11px; color: #000; opacity: 0.5; }
+.partita:not(.iniziata) .stato { opacity: 1; animation: respira 1.4s ease-in-out infinite; }
+@keyframes respira { 50% { opacity: 0.35; } }
+.rosso-txt { color: var(--color-pl1); }
+.blu-txt { color: var(--color-pl2); }
+.partita:not(.iniziata) { cursor: pointer; }
+
+/* Link "salta la partita": compare solo dopo una vittoria del blu */
+.salta {
+    display: none;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 1px solid #000;
+    border-radius: 999px;
+    background: transparent;
+    color: #000;
+    font-family: sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+}
+.salta.visibile { display: inline-block; }
+.salta:hover, .salta:focus-visible { background: #000; color: var(--grigio-chiaro); outline: none; }
+body.sbloccato .salta { display: none; }
+
+/* ===== VIDEO ===== */
+.video {
+    padding: clamp(32px, 6vw, 96px) var(--padding);
+    display: flex;
+    justify-content: center;
+}
+.schermo-video {
+    width: min(100%, 1100px);
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.schermo-video video { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* ===== 2 · RED WIN ===== */
+.win {
+    aspect-ratio: 16 / 7;
+    display: flex;
+    flex-direction: column;
+}
+.win-led {
+    flex: 1;
+    position: relative;
+    margin: var(--padding) var(--padding) 0;
+}
+.win-led canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.invito-scroll { height: 64px; position: relative; flex: none; }
+.pallina-giu {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    margin-left: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #000;
+    animation: giu 1.2s ease-in-out infinite;
+}
+@keyframes giu {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(26px); }
+}
+
+#led-sorgente {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    pointer-events: none;
+}
+
+/* ===== 3 · CARATTERI ===== */
+.campo-caratteri {
+    aspect-ratio: 16 / 9;
+    background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
+    background-size: var(--cella, 22px) var(--cella, 22px);
+}
+#lettere { position: absolute; inset: 0; }
+/* ogni lettera è isolata (contain): cambiarle il peso non ricalcola il resto della pagina */
+.lettera {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: "DMT";
+    line-height: 1;
+    white-space: pre;
+    contain: layout style paint;
+    font-variation-settings: 'wght' 300, 'ROTA' 0, 'SIZE' 0;
+}
+.q-paddle, .q-palla { position: absolute; left: 0; top: 0; will-change: transform; }
+.q-paddle.rosso { background: var(--color-pl1); }
+.q-paddle.blu { background: var(--color-pl2); }
+.q-palla { border-radius: 50%; background: #000; }
+
+/* ===== 4 · SCRIVI + SLIDER ===== */
+.finale {
+    padding: var(--padding) var(--padding) clamp(20px, 3vw, 36px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(20px, 3vw, 36px);
+}
+/* Il riquadro ha un'altezza fissa: se il testo non ci sta è il corpo a scendere (lo calcola script.js) */
+.tester {
+    width: 100%;
+    height: clamp(300px, 40vw, 620px);
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 24px 40px;
+    background-color: var(--color-pl1);
+    border-radius: 8px;
+    color: #fff;
+    font-family: "DMT";
+    font-size: 160px;   /* valore iniziale: lo adatta script.js */
+    line-height: 1.05;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    word-break: break-word;
+    outline: none;
+    caret-color: #fff;
+    font-variation-settings: 'wght' 400, 'ROTA' 0, 'SIZE' 0;
+}
+.tester:focus, .tester:focus-visible { outline: none; box-shadow: none; }
+
+/* Barra degli assi, ricalcata da lineto.com (pagina Technical) */
+.barra-assi {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 clamp(8px, 2vw, 28px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 56px;
+    font-family: sans-serif;
+    font-size: 13px;
+    color: #000;
+}
+.asse {
+    --f: 0;                          /* posizione 0-1, la imposta lo script */
+    flex: 1 1 240px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.asse-nome { flex: none; }
+.asse-pista {
+    flex: 1;
+    min-width: 60px;
+    height: 32px;
+    position: relative;
+}
+/* la linea sottile si interrompe dove c'è il pomello */
+.asse-pista::before,
+.asse-pista::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: 1px;
+    background: #000;
+    pointer-events: none;
+}
+.asse-pista::before { left: 0; width: calc(var(--f) * (100% - 16px)); }
+.asse-pista::after { right: 0; width: calc((1 - var(--f)) * (100% - 16px)); }
+.asse-pomello {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--f) * (100% - 16px));
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    box-sizing: border-box;
+    border: 1px solid #000;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.asse-pista:hover .asse-pomello,
+.asse-input:focus-visible + .asse-pomello { background: #000; }
+.asse-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.asse-valore {
+    flex: none;
+    width: 3.2ch;
+    text-align: right;
+    font-family: ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+}
+.asse-reset {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid #000;
+    border-radius: 50%;
+    background: transparent;
+    color: #000;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+.asse-reset:disabled { opacity: 0.3; cursor: default; }
+.asse-reset:not(:disabled):hover { background: #000; color: #dadada; }
+
+/* Sensori: due icone tonde nell'angolo in alto a destra del riquadro rosso */
+.tester-box { position: relative; }
+.sensori {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 2;
+}
+.sensori-tasti { display: flex; gap: 8px; }
+.sensore {
+    --livello: 0;
+    position: relative;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #fff;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 calc(var(--livello) * 12px) rgba(255, 255, 255, 0.35);
+}
+.sensore svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sensore:hover, .sensore:focus-visible { background: #fff; color: var(--color-pl1); outline: none; }
+.sensore.attivo { background: #fff; color: var(--color-pl1); }
+.sensore.negato { opacity: 0.4; }
+/* con la camera accesa il testo lascia spazio all'anteprima, così non ci finisce sotto */
+.tester-box.con-cam .tester { padding-right: calc(clamp(110px, 11vw, 160px) + 48px); }
+
+/* anteprima della camera: quadrata, con il centro e la posizione della mano */
+.anteprima-cam {
+    position: relative;
+    width: clamp(110px, 11vw, 160px);
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+}
+.anteprima-cam[hidden] { display: none; }
+.anteprima-cam video,
+.anteprima-cam canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.anteprima-cam video { transform: scaleX(-1); opacity: 0.55; }   /* a specchio, come uno specchio vero */
+.sensori-stato {
+    margin: 0;
+    max-width: 200px;
+    font-family: sans-serif;
+    font-size: 12px;
+    color: #fff;
+    text-align: right;
+}
+.sensori-stato:empty { display: none; }
+
+/* ===== Lampeggio del punto ===== */
+.punto.nuovo { animation: pulsa 0.25s ease-in-out 4 alternate; }
+@keyframes pulsa { from { transform: scale(1); } to { transform: scale(1.8); } }
+.paddle.segna { animation: segna 0.18s ease-in-out 6 alternate; }
+@keyframes segna { from { filter: none; } to { filter: brightness(1.6); transform: translateY(-50%) scaleX(1.35); } }

@@ -10,10 +10,10 @@ final float PADDLE_MARGIN = 0.5f;    // tolleranza (pixel matrice) sopra e sotto
 final int CALIBRATION_LEVEL = 150;   // intensità (R e B) della cornice magenta usata per rilevare la matrice
 
 // --- Velocità pallina (pixel/frame) ---
-final float[] SPEED_STEPS = {0.8f, 1.2f, 1.7f};
-final int BOUNCES_PER_STEP = 10;           // ogni quanti rimbalzi si passa allo step successivo
-final boolean COUNT_WALL_BOUNCES = false;  // true = contano anche i muri, false = solo i paddle
-final float SPEED_NOISE = 0.06f;           // variazione casuale a ogni rimbalzo (0.06 = ±6%)
+final float SPEED_START = 1.0f;            // velocità di partenza (~56 km/h; prima era 0.8 = ~45 km/h)
+final float SPEED_STEP  = 10f / 56f;       // aumento a ogni tocco sul paddle (+10 km/h)
+final float SPEED_MAX   = 2.5f;            // tetto massimo (~140 km/h)
+final float SPEED_NOISE = 0.03f;           // variazione casuale a ogni rimbalzo (0.03 = ±3%)
 
 final float BOUNCE_NOISE_DEG = 8;   // variazione casuale dell'angolo a ogni rimbalzo sul player (±gradi)
 final float BOUNCE_MIN_DEG = 10;     // angolo minimo rispetto all'orizzontale (più basso = più piatto)
@@ -51,7 +51,7 @@ WebsocketServer ws;
 SoundFile bounceSound, whistleSound, goalSound, winSound;
 
 float ballX, ballY;
-float spd = SPEED_STEPS[0];
+float spd = SPEED_START;
 int bounceCount = 0;
 float speedX, speedY;
 
@@ -313,7 +313,7 @@ void launch(int dir) {
 
 void resetSpeed() {
   bounceCount = 0;
-  spd = SPEED_STEPS[0];
+  spd = SPEED_START;
 }
 
 void movePlay() {
@@ -370,9 +370,9 @@ void bounceOnPaddle(boolean leftSide) {
 // Conta i rimbalzi, sceglie lo step di velocità e aggiunge un po' di variazione casuale
 // (anche sui muri: il numero dei km/h sulla griglia cambia a ogni rimbalzo)
 void registerBounce(boolean isWall) {
-  if (!isWall || COUNT_WALL_BOUNCES) bounceCount++;
-  int step = min(bounceCount / BOUNCES_PER_STEP, SPEED_STEPS.length - 1);
-  spd = SPEED_STEPS[step] * (1 + random(-SPEED_NOISE, SPEED_NOISE));
+  if (!isWall) bounceCount++;                  // solo i tocchi sui paddle fanno accelerare
+  float base = min(SPEED_START + bounceCount * SPEED_STEP, SPEED_MAX);
+  spd = base * (1 + random(-SPEED_NOISE, SPEED_NOISE));
   float m = mag(speedX, speedY);
   if (m > 0) {
     speedX = speedX / m * spd;

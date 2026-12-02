@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PINGs · DMT Var</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="pagina">
+
+        <!-- ===== 1 · PARTITA A 3 PUNTI SULLA MATRICE LED ===== -->
+        <section class="blocco partita" id="partita">
+            <h1 class="titolo-partita">PLAY PINGs!</h1>
+            <div class="quadrato-led" id="quadrato-led">
+                <div class="schermo-led"><canvas id="led-partita"></canvas></div>
+                <div class="paddle rosso" id="paddle-rosso"></div>
+                <div class="paddle blu" id="paddle-blu"></div>
+                <div class="punti pl1" data-pl="0"><span class="punto"></span><span class="punto"></span><span class="punto"></span></div>
+                <div class="punti pl2" data-pl="1"><span class="punto"></span><span class="punto"></span><span class="punto"></span></div>
+            </div>
+            <!-- testo provvisorio, da rivedere -->
+            <div class="sotto-matrice">
+                <p class="frase">Sei il <span class="rosso-txt">rosso</span>: muovi il mouse su e giù. Fai 3 punti per entrare.</p>
+                <p class="stato" id="stato-partita">clicca per iniziare</p>
+                <button class="salta" id="salta" type="button">salta la partita ↓</button>
+            </div>
+            <div class="etichetta in-basso-sx">SUPSI · CV524 Creative Coding · 2026/27</div>
+            <div class="etichetta in-basso-dx">x: <span id="pallina-x">0</span> y: <span id="pallina-y">0</span></div>
+        </section>
+
+        <!-- ===== 2 · RED WIN (si sblocca vincendo) ===== -->
+        <section class="blocco win dopo-vittoria" id="win">
+            <div class="win-led"><canvas id="led-win"></canvas></div>
+            <div class="invito-scroll">
+                <div class="pallina-giu"></div>
+                <div class="etichetta in-basso-sx">scorri</div>
+            </div>
+        </section>
+
+        <!-- ===== VIDEO DELLA PERFORMANCE (contenuto da definire) ===== -->
+        <section class="blocco video dopo-vittoria" id="video">
+            <div class="schermo-video" id="schermo-video">
+                <!-- qui andrà il video, ad es.:
+                <video src="performance.mp4" controls playsinline preload="metadata"></video> -->
+            </div>
+            <div class="etichetta in-basso-sx">video performance</div>
+        </section>
+
+        <!-- ===== 3 · CARATTERI E PALLINA AUTOMATICA ===== -->
+        <section class="blocco campo-caratteri dopo-vittoria" id="caratteri">
+            <div id="lettere" role="img" aria-label="Set di caratteri DMT: dove passa la pallina il peso aumenta"></div>
+            <div class="q-paddle rosso" id="q1"></div>
+            <div class="q-paddle blu" id="q2"></div>
+            <div class="q-palla" id="q-palla"></div>
+        </section>
+
+        <!-- ===== 4 · SCRIVI + SLIDER (stile Lineto) ===== -->
+        <section class="blocco finale dopo-vittoria">
+            <div class="tester-box">
+                <div class="tester" id="tester" contenteditable="true" spellcheck="false" role="textbox" aria-label="Scrivi con DMT Var">PINGs</div>
+
+                <!-- sensori facoltativi: microfono -> Weight, mano (camera) -> Rotation -->
+                <div class="sensori">
+                    <div class="sensori-tasti">
+                        <button class="sensore" id="mic" type="button" aria-pressed="false" aria-label="Microfono: la voce cambia il peso" title="Microfono: la voce cambia il peso (Weight)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path><path d="M12 17.5V21"></path><path d="M8.5 21h7"></path></svg>
+                        </button>
+                        <button class="sensore" id="cam" type="button" aria-pressed="false" aria-label="Camera: la mano cambia la rotazione" title="Camera: la mano cambia la rotazione (Rotation)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+                        </button>
+                    </div>
+                    <div class="anteprima-cam" id="anteprima-cam" hidden>
+                        <video id="video-cam" muted playsinline></video>
+                        <canvas id="mirino-cam"></canvas>
+                    </div>
+                    <p class="sensori-stato" id="sensori-stato" aria-live="polite"></p>
+                </div>
+            </div>
+
+            <div class="barra-assi">
+                <div class="asse" data-asse="SIZE">
+                    <span class="asse-nome">Size</span>
+                    <div class="asse-pista">
+                        <input class="asse-input" type="range" min="0" max="100" value="0" data-default="0" aria-label="Size">
+                        <div class="asse-pomello"></div>
+                    </div>
+                    <span class="asse-valore">0</span>
+                    <button class="asse-reset" type="button" aria-label="Azzera Size">×</button>
+                </div>
+                <div class="asse" data-asse="ROTA">
+                    <span class="asse-nome">Rotation</span>
+                    <div class="asse-pista">
+                        <input class="asse-input" type="range" min="0" max="360" value="0" data-default="0" aria-label="Rotation">
+                        <div class="asse-pomello"></div>
+                    </div>
+                    <span class="asse-valore">0</span>
+                    <button class="asse-reset" type="button" aria-label="Azzera Rotation">×</button>
+                </div>
+                <div class="asse" data-asse="wght">
+                    <span class="asse-nome">Weight</span>
+                    <div class="asse-pista">
+                        <input class="asse-input" type="range" min="300" max="700" value="400" data-default="400" aria-label="Weight">
+                        <div class="asse-pomello"></div>
+                    </div>
+                    <span class="asse-valore">400</span>
+                    <button class="asse-reset" type="button" aria-label="Azzera Weight">×</button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- canvas di lavoro per il LED wall (deve stare nella pagina per leggere gli assi del font) -->
+    <canvas id="led-sorgente" aria-hidden="true"></canvas>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

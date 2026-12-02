@@ -23,26 +23,10 @@ const gruppiFont = [
   },
 ];
 
-// --- DOPPIO SLIDER VERTICALE (solo visivo): S = size, R = rotation del Player 1 ---
-const vsSize = document.getElementById('vs-size');
-const vsRota = document.getElementById('vs-rota');
-
-function aggiornaSliderVerticali() {
-  const g = gruppiFont[0];
-  [[vsSize, g.size], [vsRota, g.rota]].forEach(([col, s]) => {
-    const t0 = (s.value - s.min) / (s.max - s.min);
-    const t = (s === g.rota) ? 1 - Math.abs(2 * t0 - 1) : t0;   // rota: andata e ritorno, senza salti
-    col.querySelector('.slider-pomello').style.setProperty('--t', t);
-    col.querySelector('.slider-pomello').style.setProperty('--t', t);
-    col.querySelector('.slider-valore').textContent = Math.round(s.value);
-  });
-}
-
 function aggiornaFont(g) {
   const v = `'wght' ${g.wght.value}, 'ROTA' ${g.rota.value}, 'SIZE' ${g.size.value}`;
   g.targets.forEach(el => { el.style.fontVariationSettings = v; });
   g.wghtOut.forEach(el => { el.textContent = Math.round(g.wght.value); });
-  if (g === gruppiFont[0]) aggiornaSliderVerticali();
 }
 
 gruppiFont.forEach(g => {
@@ -79,7 +63,7 @@ const velocitaEl = document.querySelector('.testo-velocita strong');
 
 // --- Parametri da regolare ---
 const KMH_PER_PX_FRAME = 56;  // pixel/frame -> km/h (1.2 px/frame = ~67 km/h)
-const KMH_MAX = 100;          // fondo scala: lancetta a +135° e SIZE al massimo
+const KMH_MAX = 140;          // fondo scala: lancetta a +135° e SIZE al massimo
 const TRAIL_LEN = 300;        // punti della scia (~5 s a 60 fps). Più alto = scia più lunga
 const SMOOTH = 0.2;           // 0-1: più basso = più morbido
 
@@ -304,21 +288,29 @@ if (document.fonts) {
   }
 })();
 
-aggiornaSliderVerticali();
 
 // =====================================================
-//  NOMI, PUNTEGGIO E SCHERMATE
+//  CARATTERI, PUNTEGGIO E SCHERMATE
 // =====================================================
 
 // --- Da regolare ---
-const NOMI = ['Dadi', 'Laura'];     // [Player 1 (rosso), Player 2 (blu)]
+// Caratteri del font divisi per categoria: prima si sceglie a caso la categoria, poi il carattere
+// (così numeri e simboli escono spesso quanto le lettere)
+const CATEGORIE = {
+  maiuscole: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  minuscole: "abcdefghijklmnopqrstuvwxyz",
+  numeri: "0123456789",
+  punteggiatura: "!\"#%&'()*,-./:;?@[\\]_{}¡§«¶·»¿‐–—―‘’‚“”„†‡•…‰′″‹›",
+  accentate: "ªµºÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƒǍǎǓǔǾǿȘșȚțȷˆˇẀẁẂẃẄẅẞỲỳΩﬁﬂ",
+  simboli: "ΔΩμπ$+<=>^`|~¢£¤¥¦¨©¬®¯°±²³´¸¹¼½¾×÷˘˙˚˛˜˝⁄€℗™⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞⅟↉←↑→↓↔↕↖↗↘↙↰↱↲↴∂∅∆∏∑−√∞∫≈≠≤≥█░▒▓▯◊◌♠♣♥♦",
+};
 const MS_PER_LETTERA = 2000;        // tempo di ogni lettera nel quadrato grande
 const PUNTI_MAX = 3;                // pallini mostrati
 
 let punteggi = [0, 0];
 let pallini = [0, 0];   // goal del round in corso (0-3): i pallini
 let schermata = 1;                  // 1 = lettere grandi, 2 = punteggio grande
-let indiceLettera = [0, 0];
+let lettere = ['A', 'a'];          // carattere attuale di Player 1 e Player 2
 
 const testiGrandi = [
   document.querySelector('.item-grande.pl1 .text-grande'),
@@ -350,28 +342,122 @@ function aggiornaPallini() {
 
 function aggiornaTesti() {
   for (let i = 0; i < 2; i++) {
-    const nome = NOMI[i] || '?';
-    const lettera = nome[indiceLettera[i] % nome.length];
+    const lettera = lettere[i];
     const punti = String(punteggi[i]);
 
     setTesto(testiGrandi[i], schermata === 1 ? lettera : punti);
-    setTesto(testiPiccoli[i], schermata === 1 ? punti : nome[0]);   // piccolo: iniziale ferma
+    setTesto(testiPiccoli[i], schermata === 1 ? punti : lettera);   // piccolo: carattere a rotazione
   }
   aggiornaPallini();
   adattaGlifi();   // riposiziona glifo e filetti verticali
 }
 
-// Scorrimento lettere (solo schermata 1, quadrato grande)
+// Carattere casuale, mai uguale a quello precedente
+function carattereRandom(prima) {
+  let c;
+  do { const cat = Array.from(Object.values(CATEGORIE)[Math.floor(Math.random() * Object.keys(CATEGORIE).length)]);
+    c = cat[Math.floor(Math.random() * cat.length)]; } while (c === prima);
+  return c;
+}
+
+// --- NASTRO DEI GLIFI PASSATI (colonna a destra) ---
+// Ogni volta che un carattere viene sostituito, entra in cima al nastro disegnato
+// con i valori di wght / ROTA / SIZE che aveva in quel momento (per ciascun player).
+// W R S e i numeri restano fermi sulla riga in cima: cambiano solo i valori,
+// che scalano da quelli del carattere precedente a quelli del nuovo.
+const nastro = document.getElementById('nastro');
+const NASTRO_RIGHE = 5;          // deve corrispondere a --righe in style.css
+const NASTRO_SCALA_MS = 600;     // durata del passaggio dei numeri (come lo scorrimento)
+
+// Cella: glifo + spazio dei valori (vuoto nelle righe, così i glifi restano allineati)
+function cellaNastro(i, carattere, valori) {
+  const cella = document.createElement('div');
+  cella.className = 'nastro-cella ' + (i === 0 ? 'pl1' : 'pl2');
+
+  const glifo = document.createElement('span');
+  glifo.className = 'nastro-glifo';
+  glifo.textContent = carattere;
+  if (valori) glifo.style.fontVariationSettings = `'wght' ${valori.w}, 'ROTA' ${valori.r}, 'SIZE' ${valori.s}`;
+
+  const num = document.createElement('span');
+  num.className = 'nastro-valori';
+
+  cella.append(glifo, num);
+  return cella;
+}
+
+// Riga fissa in cima: numeri rosso | W R S | numeri blu
+const nastroInfo = document.createElement('div');
+nastroInfo.className = 'nastro-info';
+const etichette = document.createElement('div');
+etichette.className = 'nastro-etichette';
+etichette.innerHTML = 'W<br>R<br>S';
+const celleInfo = [cellaNastro(0, ''), cellaNastro(1, '')];
+nastroInfo.append(celleInfo[0], etichette, celleInfo[1]);
+nastro.append(nastroInfo);
+const numInfo = celleInfo.map(c => c.querySelector('.nastro-valori'));
+numInfo.forEach(n => { n.innerHTML = '–<br>–<br>–'; });
+
+let numMostrati = null;   // valori attualmente scritti (per scalare da questi ai nuovi)
+let numAnim = 0;
+
+function scalaNumeri(nuovi) {
+  const da = numMostrati || nuovi;
+  const t0 = performance.now();
+  const id = ++numAnim;
+  function passo(t) {
+    if (id !== numAnim) return;                   // è partita una nuova animazione
+    const k = ease(Math.min(1, (t - t0) / NASTRO_SCALA_MS));
+    numMostrati = nuovi.map((v, i) => ({
+      w: da[i].w + (v.w - da[i].w) * k,
+      r: da[i].r + (v.r - da[i].r) * k,
+      s: da[i].s + (v.s - da[i].s) * k,
+    }));
+    numMostrati.forEach((v, i) => {
+      numInfo[i].innerHTML = `${Math.round(v.w)}<br>${Math.round(v.r)}<br>${Math.round(v.s)}`;
+    });
+    if (k < 1) requestAnimationFrame(passo);
+  }
+  requestAnimationFrame(passo);
+}
+
+function aggiungiAlNastro() {
+  // valori del momento, per ciascun player
+  const valori = gruppiFont.map(g => ({
+    w: Math.round(g.wght.value), r: Math.round(g.rota.value), s: Math.round(g.size.value),
+  }));
+
+  // le righe esistenti scendono di una posizione, quelle in fondo escono
+  nastro.querySelectorAll('.nastro-riga').forEach(riga => {
+    const i = Number(riga.style.getPropertyValue('--i')) + 1;
+    riga.style.setProperty('--i', i);
+    if (i >= NASTRO_RIGHE) setTimeout(() => riga.remove(), 600);
+  });
+
+  const riga = document.createElement('div');
+  riga.className = 'nastro-riga entra';
+  riga.style.setProperty('--i', 0);
+  const spazio = document.createElement('div');   // occupa il posto di W R S
+  spazio.className = 'nastro-etichette';
+  spazio.innerHTML = 'W<br>R<br>S';
+  spazio.style.visibility = 'hidden';
+  riga.append(cellaNastro(0, lettere[0], valori[0]), spazio, cellaNastro(1, lettere[1], valori[1]));
+  nastro.prepend(riga);
+  requestAnimationFrame(() => requestAnimationFrame(() => riga.classList.remove('entra')));
+
+  scalaNumeri(valori);
+}
+
+// Cambio carattere ogni MS_PER_LETTERA (schermata 1: quadrato grande, schermata 2: quadrato piccolo)
 setInterval(() => {
-  if (schermata !== 1) return;
-  indiceLettera = indiceLettera.map(n => n + 1);
+  aggiungiAlNastro();   // il carattere che sta per sparire entra nel nastro coi suoi valori
+  lettere = lettere.map(carattereRandom);
   aggiornaTesti();
 }, MS_PER_LETTERA);
 
 function setSchermata(n) {
   schermata = n;
   document.body.classList.toggle('schermata-2', n === 2);
-  indiceLettera = [0, 0];
   aggiornaTesti();
 }
 
@@ -576,7 +662,7 @@ function mostraWin(giocatore) {
   overlayWin.classList.toggle('pl2', giocatore === 2);
   document.getElementById('win-num-1').textContent = punteggi[0];   // round vinti
   document.getElementById('win-num-2').textContent = punteggi[1];
-  testoWin = (NOMI[(giocatore === 2 ? 2 : 1) - 1] || '?')+ ' WIN  ';
+  testoWin = (giocatore === 2 ? 'BLUE' : 'RED') + ' WIN  ';
   ledWin.riparti();   // il testo parte da destra a ogni vittoria
 }
 

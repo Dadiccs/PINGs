@@ -566,44 +566,81 @@ body {
     gap: var(--gap);
 }
 
-.slider-col {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-.slider-pista {
-    flex: 1;
-    width: 100%;
-    background: #adadad;
-    border-radius: 999px;
+/* ===== NASTRO DEI GLIFI PASSATI ===== */
+.nastro {
+    --righe: 5;                       /* glifi visibili nel nastro */
     position: relative;
+    overflow: hidden;
+    container-type: size;
+    padding: 0;
 }
-.slider-corsa {                       /* area in cui scorre il pomello */
-    position: absolute;
-    inset: var(--padding);
-}
-.slider-pomello {
+.nastro-riga {
     position: absolute;
     left: 0;
-    width: 100%;                      /* diametro = larghezza della pista */
-    aspect-ratio: 1 / 1;
-    border-radius: 50%;
-    background: #fff;
-    bottom: calc(var(--t, 0) * 100%);
-    transform: translateY(calc(var(--t, 0) * 100%));
+    right: 0;
+    height: calc(100% / var(--righe));
+    top: calc(var(--i, 0) * 100% / var(--righe));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;   /* glifo+valori rosso | W R S | valori+glifo blu */
+    column-gap: 6px;
+    align-items: center;
+    opacity: calc(1 - var(--i, 0) * 0.16);
+    transition: top 0.6s ease-in-out, opacity 0.6s ease-in-out;
 }
-/* stesso stile dei bbox-orizzontale-valore, in nero */
-.slider-testo {
+.nastro-riga.entra { top: calc(-100% / var(--righe)); opacity: 0; }
+.nastro-cella {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 0 4px;
+    gap: 2px;
+}
+.nastro-cella.pl1, .nastro-cella.pl2 { background: none; }
+.nastro-cella.pl2 { flex-direction: row-reverse; }   /* a specchio */
+.nastro-glifo {
+    font-family: "DMT";
+    font-size: 13cqh;
+    line-height: 1;
+    width: 1em;
+    flex: 1 1 auto;
+    text-align: center;
+}
+.nastro-cella.pl1 .nastro-glifo { color: var(--color-pl1); }
+.nastro-cella.pl2 .nastro-glifo { color: var(--color-pl2); }
+
+/* valori e etichette: stessa riga tipografica, così si leggono in orizzontale */
+.nastro-valori,
+.nastro-etichette {
     font-family: sans-serif;
     font-size: 8.5px;
+    line-height: 1.5;
     color: #000;
-    padding: 1px 6px;
-    border-radius: 3px;
-    line-height: normal;
+    white-space: nowrap;
+    transition: opacity 0.4s ease-in-out;
 }
+.nastro-cella.pl1 .nastro-valori { text-align: right; }
+.nastro-cella.pl2 .nastro-valori { text-align: left; }
+.nastro-etichette { text-align: center; font-weight: 600; }
+
+/* numeri larghi sempre uguali: i glifi non si spostano quando cambiano le cifre */
+.nastro-valori { min-width: 3.2ch; }
+
+/* riga fissa in cima con W R S e i numeri: non scorre, cambiano solo i valori */
+.nastro-info {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(100% / var(--righe));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 6px;
+    align-items: center;
+    z-index: 1;
+    pointer-events: none;
+}
+.nastro-info .nastro-glifo { visibility: hidden; }   /* solo per occupare lo spazio */
 
 .contachilometri { position: relative; }
 
