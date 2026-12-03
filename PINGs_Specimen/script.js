@@ -1,17 +1,18 @@
 // =====================================================
 //  PINGs · DMT Var — sito specimen
-//  1) partita a 3 punti sulla matrice LED (sblocca il sito)
-//  2) RED WIN sul LED wall
-//  3) caratteri: dove passa la pallina aumenta il peso
-//  4) testo libero + slider SIZE / ROTA / wght (stile Lineto)
+//  apertura: "DMT" che ruota (solo CSS)
+//  caratteri: effetto ola dove passa la pallina
+//  testo libero + slider SIZE / ROTA / wght (stile Lineto) + sensori
+//  in fondo: partita a 1 punto sulla matrice LED -> download del font
 // =====================================================
 
 // --- Da regolare ---
 const N = 32;                 // matrice 32×32
 const MEZZA = 3.4;            // metà altezza racchetta, in celle
-const PUNTI_VITTORIA = 3;
-const VEL_INIZIO = 20;        // velocità pallina, celle al secondo
-const VEL_MAX = 32;
+const PUNTI_VITTORIA = 1;
+const VEL_INIZIO = 24;        // velocità pallina, celle al secondo
+const VEL_MAX = 36;
+const COLPI_SICURI_BLU = 3;   // i primi N tiri il blu li prende sempre, così lo scambio dura un po'
 const PALLA = 2;              // la pallina è PALLA×PALLA pallini (2×2 = 4)
 // CPU blu: parte discreta e peggiora a ogni scambio, così si vince senza frustrazione
 const CPU_VEL = 12;           // velocità iniziale della racchetta blu (celle/s)
@@ -23,17 +24,7 @@ const CPU_ERRORE_PIU = 1.5;   // errore aggiunto a ogni scambio
 const CARATTERI = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?.,:;'\"-–()[]/&@#%*_";
 const AMMESSI = new Set(Array.from(CARATTERI));
 
-// LED wall (stessi valori di Griglia_Aplha/script.js)
-const WIN_TESTO = [['RED', '#ff1618'], [' WIN  ', '#000000']];
-const SALTA_TESTO = [['DMT VAR Lineto  ', '#000000']];   // LED wall se la partita è stata saltata
-const SCROLL_MS = 1800;                                 // durata dello scorrimento verso il LED wall
-let testoLed = WIN_TESTO;
-const LED_RIGHE = 40, LED_VELOCITA = 20, LED_SOGLIA = 0.45, LED_RAGGIO = 0.38;
-const TICKER_ALTEZZA = 0.65, TICKER_SPAZIATURA = -0.06;
-const TICKER_CAMBIO_MS = 3000, TICKER_TRANSIZIONE_MS = 1500;
-
-const rnd = ([a, b]) => Math.round(a + Math.random() * (b - a));
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const LED_RAGGIO = 0.38;      // raggio dei pallini della matrice rispetto al passo
 
 // --- Cap height misurato dal font (serve per posizionare il testo) ---
 let capRatio = 0.71;
@@ -59,7 +50,7 @@ const statoEl = document.getElementById('stato-partita');
 const pallinaXEl = document.getElementById('pallina-x');
 const pallinaYEl = document.getElementById('pallina-y');
 
-const m = { bx: 16, by: 16, vx: 0, vy: 0, p1: 16, p2: 16, err: 0, s1: 0, s2: 0, pausa: 0, scambi: 0 };
+const m = { bx: 16, by: 16, vx: 0, vy: 0, p1: 16, p2: 16, err: 0, s1: 0, s2: 0, pausa: 0, scambi: 0, colpiBlu: 0 };
 // bravura attuale della CPU: peggiora con gli scambi e quando è in vantaggio
 const cpuVel = () => Math.max(CPU_VEL_MIN, CPU_VEL - m.scambi * CPU_CALO - m.s2 * 2);
 const cpuErr = () => CPU_ERRORE + m.scambi * CPU_ERRORE_PIU + m.s2 * 4;
@@ -71,6 +62,7 @@ function servi(dir) {
   m.vx = dir * VEL_INIZIO * Math.cos(a);
   m.vy = VEL_INIZIO * Math.sin(a);
   m.err = (Math.random() - 0.5) * cpuErr();
+  m.colpiBlu = 0;
   m.pausa = performance.now() + 900;
 }
 
@@ -83,7 +75,7 @@ sezPartita.addEventListener('mousemove', (e) => muoviRosso(e.clientY));
 sezPartita.addEventListener('touchmove', (e) => muoviRosso(e.touches[0].clientY), { passive: true });
 // Da tastiera: frecce su/giù quando la partita è visibile
 window.addEventListener('keydown', (e) => {
-  if (vinto || document.activeElement !== document.body) return;
+  if (vinto || !iniziata || !vede('partita') || document.activeElement !== document.body) return;
   if (e.key === 'ArrowUp') { m.p1 = Math.max(MEZZA, m.p1 - 2); e.preventDefault(); }
   if (e.key === 'ArrowDown') { m.p1 = Math.min(N - MEZZA, m.p1 + 2); e.preventDefault(); }
 });
@@ -116,43 +108,23 @@ function punto(chi) {
   if (m.s1 >= PUNTI_VITTORIA) { m.pausa = Infinity; setTimeout(vittoria, LAMPO_MS); return; }
   if (m.s2 >= PUNTI_VITTORIA) {
     statoEl.textContent = 'BLUE WIN · riprova';
-    mostraSalta();
     m.s1 = 0; m.s2 = 0; m.scambi += 4;   // dopo una sconfitta la CPU resta più scarsa
     setTimeout(aggiornaPunti, 1500);
     servi(1); m.pausa += 1800;
     return;
   }
-  setTimeout(() => { if (!vinto) statoEl.textContent = 'primo a 3 punti'; }, 1400);
+  setTimeout(() => { if (!vinto) statoEl.textContent = 'il primo punto vince'; }, 1400);
   servi(chi === 1 ? 1 : -1);
   m.pausa += 300;
 }
 
-// --- Salta la partita ---
-const saltaBtn = document.getElementById('salta');
-function mostraSalta() { saltaBtn.classList.add('visibile'); }
-saltaBtn.addEventListener('click', () => { testoLed = SALTA_TESTO; vittoria(true); });
-
-function vittoria(saltata = false) {
+// --- Vittoria: compare il tasto per scaricare il font ---
+const scaricaBtn = document.getElementById('scarica');
+function vittoria() {
   vinto = true;
-  statoEl.textContent = saltata ? 'partita saltata' : 'RED WIN';
-  document.body.classList.add('sbloccato');
-  ridimensionaCaratteri();
-  ledWin.riparti();
-  setTimeout(() => scorriA(document.getElementById('win'), SCROLL_MS), 500);
-}
-
-// Scorrimento con ease-in: parte piano e accelera
-function scorriA(el, durata) {
-  const da = window.scrollY;
-  const a = el.getBoundingClientRect().top + window.scrollY - 11;
-  const t0 = performance.now();
-  const easeIn = (k) => k * k * k;
-  function passo(t) {
-    const k = Math.min(1, (t - t0) / durata);
-    window.scrollTo(0, da + (a - da) * easeIn(k));
-    if (k < 1) requestAnimationFrame(passo);
-  }
-  requestAnimationFrame(passo);
+  statoEl.textContent = 'RED WIN · ora puoi scaricare il font';
+  scaricaBtn.classList.add('visibile');
+  scaricaBtn.focus({ preventScroll: true });
 }
 
 // --- Inizio partita: si parte con un clic (o Invio / spazio), così prima si legge l'introduzione ---
@@ -161,12 +133,12 @@ function inizia() {
   if (iniziata || vinto) return;
   iniziata = true;
   sezPartita.classList.add('iniziata');
-  statoEl.textContent = 'primo a 3 punti';
+  statoEl.textContent = 'il primo punto vince';
   servi(Math.random() < 0.5 ? 1 : -1);
 }
-sezPartita.addEventListener('click', (e) => { if (e.target !== saltaBtn) inizia(); });
+sezPartita.addEventListener('click', (e) => { if (e.target !== scaricaBtn) inizia(); });
 window.addEventListener('keydown', (e) => {
-  if (!iniziata && (e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) { e.preventDefault(); inizia(); }
+  if (!iniziata && vede('partita') && (e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) { e.preventDefault(); inizia(); }
 });
 
 let tPrec = performance.now();
@@ -181,8 +153,9 @@ function aggiornaPartita(t) {
   if (m.by > N - rb) { m.by = N - rb; m.vy = -Math.abs(m.vy); }
 
   // CPU blu: reagisce solo nella sua metà campo, lenta e con un errore di mira
-  const target = (m.vx > 0 && m.bx > N * 0.45) ? m.by + m.err : N / 2;
-  const passo = cpuVel() * dt;
+  const sicuro = m.colpiBlu < COLPI_SICURI_BLU;
+  const target = (m.vx > 0 && (sicuro || m.bx > N * 0.45)) ? m.by + (sicuro ? 0 : m.err) : N / 2;
+  const passo = (sicuro ? 60 : cpuVel()) * dt;
   m.p2 += Math.max(-passo, Math.min(passo, target - m.p2));
   m.p2 = Math.max(MEZZA, Math.min(N - MEZZA, m.p2));
 
@@ -196,7 +169,7 @@ function aggiornaPartita(t) {
   if (m.bx < rb && m.vx < 0) {
     if (Math.abs(m.by - m.p1) <= MEZZA + rb) { m.bx = rb; m.scambi++; rimbalzo(m.p1, 1); } else punto(2);
   } else if (m.bx > N - rb && m.vx > 0) {
-    if (Math.abs(m.by - m.p2) <= MEZZA + rb) { m.bx = N - rb; rimbalzo(m.p2, -1); } else punto(1);
+    if (sicuro || Math.abs(m.by - m.p2) <= MEZZA + rb) { m.bx = N - rb; m.colpiBlu++; rimbalzo(m.p2, -1); } else punto(1);
   }
 }
 
@@ -233,76 +206,6 @@ function disegnaPartita(t) {
   pallinaXEl.textContent = bx;
   pallinaYEl.textContent = by;
 }
-
-// =====================================================
-//  2 · LED WALL "RED WIN"
-// =====================================================
-let fv = { wght: 450, rota: 0, size: 0 }, fvDa = { ...fv }, fvA = { ...fv }, tCambio = performance.now();
-function nuoviValori() {
-  fvDa = { ...fv };
-  fvA = { wght: rnd([300, 700]), rota: rnd([0, 360]), size: rnd([0, 100]) };
-  tCambio = performance.now();
-}
-nuoviValori();
-setInterval(nuoviValori, TICKER_CAMBIO_MS);
-
-function creaLedWall(canvas, getParti) {
-  const src = document.getElementById('led-sorgente');
-  const sc = src.getContext('2d', { willReadFrequently: true });
-  let off = null, prec = performance.now();
-
-  function frame(t) {
-    const dt = Math.min(0.1, (t - prec) / 1000);
-    prec = t;
-    const W = canvas.clientWidth, H = canvas.clientHeight;
-    if (!W || !H) { off = null; return; }
-
-    const dpr = window.devicePixelRatio || 1, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-    const passo = ch / LED_RIGHE, cols = Math.ceil(cw / passo);
-    if (src.width !== cols || src.height !== LED_RIGHE) { src.width = cols; src.height = LED_RIGHE; }
-    if (off === null) off = cols;   // parte da destra
-
-    const k = ease(Math.min(1, Math.max(0, (t - tCambio) / TICKER_TRANSIZIONE_MS)));
-    for (const a of ['wght', 'rota', 'size']) fv[a] = fvDa[a] + (fvA[a] - fvDa[a]) * k;
-    src.style.fontVariationSettings = `'wght' ${fv.wght.toFixed(1)}, 'ROTA' ${fv.rota.toFixed(1)}, 'SIZE' ${fv.size.toFixed(1)}`;
-
-    const alt = LED_RIGHE * TICKER_ALTEZZA, fs = alt / capRatio;
-    sc.clearRect(0, 0, cols, LED_RIGHE);
-    sc.font = `${fs}px DMT`;
-    sc.textBaseline = 'alphabetic';
-    if ('letterSpacing' in sc) sc.letterSpacing = (TICKER_SPAZIATURA * fs) + 'px';
-
-    const pezzi = getParti().map(([txt, col]) => ({ txt, col, w: sc.measureText(txt).width }));
-    const unit = pezzi.reduce((a, p) => a + p.w, 0);
-    if (unit > 1) {
-      off -= LED_VELOCITA * dt;
-      if (off <= -unit) off %= unit;
-      const base = (LED_RIGHE + alt) / 2;
-      for (let x = off; x < cols; x += unit) {
-        let cx = x;
-        for (const p of pezzi) { sc.fillStyle = p.col; sc.fillText(p.txt, Math.round(cx), base); cx += p.w; }
-      }
-    }
-
-    // da pixel a pallini: rosso dove il testo è rosso, nero altrove
-    const px = sc.getImageData(0, 0, cols, LED_RIGHE).data, r = passo * LED_RAGGIO;
-    const nero = new Path2D(), rosso = new Path2D(), spento = new Path2D();
-    for (let y = 0; y < LED_RIGHE; y++) for (let x = 0; x < cols; x++) {
-      const i = (y * cols + x) * 4, on = px[i + 3] / 255 > LED_SOGLIA;
-      const p = !on ? spento : (px[i] > 120 && px[i + 1] < 90 ? rosso : nero);
-      const cx = (x + 0.5) * passo, cy = (y + 0.5) * passo;
-      p.moveTo(cx + r, cy); p.arc(cx, cy, r, 0, Math.PI * 2);
-    }
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.12)'; ctx.fill(spento);
-    ctx.fillStyle = '#000'; ctx.fill(nero);
-    ctx.fillStyle = '#ff1618'; ctx.fill(rosso);
-  }
-  return { frame, riparti() { off = null; } };
-}
-const ledWin = creaLedWall(document.getElementById('led-win'), () => testoLed);
 
 // =====================================================
 //  3 · CARATTERI + PALLINA AUTOMATICA (cambia solo il wght)
@@ -356,9 +259,15 @@ function ridimensionaCaratteri() {
 }
 new ResizeObserver(ridimensionaCaratteri).observe(sezCaratteri);
 
-function aggiornaCaratteri() {
-  if (!vinto || g.W < 2) return;
-  const sp = 5.5 * g.W / 900;
+// velocità della pallina in larghezze del riquadro al secondo: legata al tempo, non ai fotogrammi,
+// così resta uguale anche su un computer lento
+const VEL_PALLA_ALFABETO = 0.37;
+let tPrecAlf = 0;
+function aggiornaCaratteri(t) {
+  const dt = Math.min(0.05, (t - (tPrecAlf || t)) / 1000); tPrecAlf = t;
+  if (g.W < 2 || dt <= 0) return;
+  const sp = VEL_PALLA_ALFABETO * g.W * dt;
+  const f = (k) => 1 - Math.pow(1 - k, dt * 60);   // morbidezza indipendente dai fotogrammi
   let x = b.x * g.W, y = b.y * g.H;
   const n = Math.hypot(b.vx, b.vy);
   x += b.vx / n * sp; y += b.vy / n * sp;
@@ -371,8 +280,8 @@ function aggiornaCaratteri() {
   b.x = x / g.W; b.y = y / g.H;
 
   // racchette automatiche
-  q[0] += (b.y - q[0]) * (b.vx < 0 ? 0.08 : 0.015);
-  q[1] += (b.y - q[1]) * (b.vx > 0 ? 0.08 : 0.015);
+  q[0] += (b.y - q[0]) * f(b.vx < 0 ? 0.08 : 0.015);
+  q[1] += (b.y - q[1]) * f(b.vx > 0 ? 0.08 : 0.015);
   const cp = (v) => Math.min(g.H - g.ph / 2, Math.max(g.ph / 2, v * g.H)) - g.ph / 2;
   q1.style.transform = `translate(0px, ${cp(q[0]).toFixed(1)}px)`;
   q2.style.transform = `translate(${(g.W - g.pw).toFixed(1)}px, ${cp(q[1]).toFixed(1)}px)`;
@@ -385,7 +294,7 @@ function aggiornaCaratteri() {
     const picco = Math.exp(-Math.pow(d / (g.fs * 0.9), 2));
     const alone = Math.max(0, 1 - d / (g.fs * 4.5));
     const target = Math.min(1, picco + alone * 0.6);
-    t.k += (target - t.k) * 0.18;
+    t.k += (target - t.k) * f(0.18);
     // effetto "ola": avvicinandosi la pallina, la lettera ingrassa (wght 300→700),
     // si allunga (SIZE 0→100) e fa un giro completo (ROTA 0→360).
     // k a scatti di 1/40: aggiorna solo quando cambia davvero, così non rallenta
@@ -608,8 +517,9 @@ function seguiMano() {
     punto = { x: 1 - (x - ox) / (1 - 2 * ox), y: (y - oy) / (1 - 2 * oy) };
     const dx = punto.x - 0.5, dy = punto.y - 0.5;
     if (Math.hypot(dx, dy) > ROTA_ZONA_MORTA) {
-      // 0° = mano in alto, cresce in senso orario (destra 90°, basso 180°, sinistra 270°)
-      const obiettivo = ((Math.atan2(dx, -dy) * 180 / Math.PI) + ROTA_ZERO + 360) % 360;
+      // ROTA gira in senso antiorario (0° = pillole orizzontali): le pillole puntano verso la mano
+      // e girano nello stesso verso della mano (mano a destra 0°, in alto 90°, a sinistra 180°)
+      const obiettivo = ((Math.atan2(-dy, dx) * 180 / Math.PI) + ROTA_ZERO + 360) % 360;
       const diff = ((obiettivo - cam.angolo + 540) % 360) - 180;   // gira dalla parte più corta
       cam.angolo = (cam.angolo + diff * 0.25 + 360) % 360;
       sliderRota.value = Math.round(cam.angolo);
@@ -638,18 +548,362 @@ camBtn.addEventListener('click', () => (cam ? spegniCam() : accendiCam()));
 sliderRota.addEventListener('pointerdown', spegniCam);   // muovendo a mano lo slider la camera si spegne
 
 // =====================================================
+//  SEZIONI SPECIMEN: macchina da scrivere e nomi che cambiano
+//  (solo animazioni, nessuna interazione)
+// =====================================================
+const fermo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// scritta che scorre: entra da destra quando il blocco compare dal basso
+// ed esce a sinistra quando sparisce in alto. Scorrendo su torna indietro.
+// Il testo (dalla cima delle maiuscole al fondo delle discendenti) occupa l'80% dell'altezza.
+(() => {
+  const sez = document.getElementById('scorre');
+  const testo = document.getElementById('scorre-testo');
+  if (!sez || !testo) return;
+  const ALTEZZA = 0.8;
+  const marker = document.createElement('span');               // si siede sulla baseline
+  marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;';
+  testo.appendChild(marker);
+  let ty = 0, inAttesa = false;
+
+  function dimensiona() {
+    const H = sez.clientHeight;
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = '1000px DMT';
+    const m = c.measureText(testo.textContent);
+    const asc = m.actualBoundingBoxAscent / 1000, desc = m.actualBoundingBoxDescent / 1000;
+    const fs = H * ALTEZZA / (asc + desc);
+    testo.style.fontSize = fs + 'px';
+    const baseOff = marker.offsetTop + marker.offsetHeight;   // baseline dentro al <p>
+    ty = H * (1 - ALTEZZA) / 2 + asc * fs - baseOff;          // margine uguale sopra e sotto
+    aggiorna();
+  }
+  function aggiorna() {
+    inAttesa = false;
+    const r = sez.getBoundingClientRect();
+    const h = innerHeight;
+    if (r.bottom < 0 || r.top > h) return;              // fuori schermo: niente calcoli
+    // tratto di scroll in cui il blocco è visibile (se è già visibile in cima alla pagina, parte da 0)
+    const top = r.top + scrollY;
+    const inizio = Math.max(0, top - h), fine = top + r.height;
+    const p = Math.min(1, Math.max(0, (scrollY - inizio) / (fine - inizio))); // 0 = entra, 1 = uscito
+    const W = sez.clientWidth, T = testo.scrollWidth;
+    const x = W - p * (W + T);                           // da destra (W) a tutto fuori a sinistra (-T)
+    testo.style.transform = `translate(${x.toFixed(1)}px, ${ty.toFixed(1)}px)`;
+  }
+  addEventListener('scroll', () => { if (!inAttesa) { inAttesa = true; requestAnimationFrame(aggiorna); } }, { passive: true });
+  new ResizeObserver(dimensiona).observe(sez);
+  document.fonts.ready.then(dimensiona);
+})();
+
+
+
+// =====================================================
 //  LOOP: si calcolano solo le sezioni visibili
 // =====================================================
 const visibile = new Map();
 const io = new IntersectionObserver((voci) => voci.forEach((v) => visibile.set(v.target.id, v.isIntersecting)));
-['partita', 'win', 'caratteri'].forEach((id) => io.observe(document.getElementById(id)));
+['partita', 'caratteri'].forEach((id) => io.observe(document.getElementById(id)));
 const vede = (id) => visibile.get(id) !== false;
 
 function loop(t) {
   requestAnimationFrame(loop);
   aggiornaPartita(t);
   if (vede('partita')) disegnaPartita(t);
-  if (vinto && vede('win')) ledWin.frame(t);
-  if (vinto && vede('caratteri')) aggiornaCaratteri();
+  if (vede('caratteri')) aggiornaCaratteri(t); else tPrecAlf = 0;
 }
 requestAnimationFrame(loop);
+
+// ===== NAVIGAZIONE: evidenzia il tasto della sezione più visibile =====
+(() => {
+  const tasti = [...document.querySelectorAll('.nav-tasto')];
+  const sezioni = tasti.map((t) => document.getElementById(t.dataset.sezione));
+  let inAttesa = false, scelto = -1;
+  tasti.forEach((t, i) => t.addEventListener('click', () => { scelto = i; aggiornaNav(); }));
+  ['wheel', 'touchmove', 'keydown'].forEach((e) => addEventListener(e, () => { scelto = -1; }, { passive: true }));
+  function aggiornaNav() {
+    inAttesa = false;
+    const h = innerHeight;
+    let meglio = -1, max = h * 0.25; // almeno un quarto di schermo visibile
+    sezioni.forEach((sez, i) => {
+      const r = sez.getBoundingClientRect();
+      const visibile = Math.min(r.bottom, h) - Math.max(r.top, 0);
+      if (visibile > max) { max = visibile; meglio = i; }
+    });
+    // dopo un clic resta acceso il tasto cliccato, finché l'utente non scorre da solo
+    if (scelto >= 0) meglio = scelto;
+    tasti.forEach((t, i) => t.classList.toggle('attivo', i === meglio));
+  }
+  addEventListener('scroll', () => { if (!inAttesa) { inAttesa = true; requestAnimationFrame(aggiornaNav); } }, { passive: true });
+  addEventListener('resize', aggiornaNav);
+  aggiornaNav();
+})();
+
+// =====================================================
+//  utilità: sapere se un elemento è sullo schermo (per non calcolare animazioni nascoste)
+// =====================================================
+const sulloSchermo = new WeakMap();
+const ioAnimazioni = new IntersectionObserver((voci) => voci.forEach((v) => sulloSchermo.set(v.target, v.isIntersecting)));
+function osserva(el) { if (el) { sulloSchermo.set(el, true); ioAnimazioni.observe(el); } }
+const visibileEl = (el) => sulloSchermo.get(el) !== false;
+
+// =====================================================
+//  1 · APERTURA: pallina che rimbalza nel pannello DMT
+//  ROTA = direzione della pallina su tutto il giro: in alto a destra ~38°,
+//  in basso a sinistra 180° in più (~218°), e così via (ROTA gira in senso antiorario)
+// =====================================================
+(() => {
+  const sez = document.getElementById('apertura');
+  const dmt = sez.querySelector('.apertura-dmt');
+  const ball = document.getElementById('pallina-dmt');
+  const etichetta = document.getElementById('rota-dmt');
+  const VELOCITA = 0.32;        // larghezze del pannello al secondo
+  const MORBIDEZZA = 10;        // più alto = la rotazione segue più in fretta
+  let x = -1, y = -1, rota = 45, tPrec = 0;
+  const a0 = (25 + Math.random() * 40) * Math.PI / 180;           // angolo di partenza, mai troppo piatto
+  let dx = Math.cos(a0) * (Math.random() < 0.5 ? -1 : 1);
+  let dy = -Math.sin(a0) * (Math.random() < 0.5 ? -1 : 1);
+  osserva(sez);
+
+  function scrivi() {
+    const r = ((rota % 360) + 360) % 360;
+    dmt.style.fontVariationSettings = `'wght' 500, 'ROTA' ${r.toFixed(1)}, 'SIZE' 72`;
+    etichetta.textContent = Math.round(r);
+  }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const W = sez.clientWidth, H = sez.clientHeight, d = ball.offsetWidth;
+    if (x < 0) { x = W * 0.3; y = H * 0.35; }
+    if (!visibileEl(sez)) { tPrec = 0; return; }
+    const dt = tPrec ? Math.min(0.05, (t - tPrec) / 1000) : 0;
+    tPrec = t;
+    const v = W * VELOCITA;
+    x += dx * v * dt; y += dy * v * dt;
+    if (x < 0) { x = 0; dx = Math.abs(dx); }
+    if (x > W - d) { x = W - d; dx = -Math.abs(dx); }
+    if (y < 0) { y = 0; dy = Math.abs(dy); }
+    if (y > H - d) { y = H - d; dy = -Math.abs(dy); }
+    ball.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+
+    // direzione sullo schermo (y verso l'alto) -> ROTA 0–360, girando dalla parte più corta
+    const obiettivo = Math.atan2(-dy, dx) * 180 / Math.PI;
+    const diff = ((((obiettivo - rota) % 360) + 540) % 360) - 180;
+    rota += diff * (1 - Math.exp(-dt * MORBIDEZZA));
+    scrivi();
+  }
+  if (fermo) {                 // movimento ridotto: pallina ferma al centro, pillole a 45°
+    requestAnimationFrame(() => {
+      ball.style.transform = `translate(${sez.clientWidth / 2}px, ${sez.clientHeight * 0.2}px)`;
+      rota = 45; scrivi();
+    });
+    return;
+  }
+  requestAnimationFrame(frame);
+})();
+
+// =====================================================
+//  4 · RIGHE BLU: una riga alla volta cambia assi, sempre a caso e con salti grandi
+// =====================================================
+(() => {
+  const righe = [...document.querySelectorAll('.spec-righe .riga')];
+  if (!righe.length || fermo) return;
+  const OGNI_MS = 1300;          // la transizione dura 1.1 s (style.css), poi tocca subito a un'altra
+  const stato = righe.map(() => ({ w: 500, r: 0, s: 0 }));
+  let ultima = -1;
+  const caso = (min, max) => min + Math.random() * (max - min);
+  // valore lontano da quello attuale: dalla metà opposta dell'intervallo
+  const lontano = (v, min, max) => { const m = (min + max) / 2; return v < m ? caso(m + (max - m) * 0.3, max) : caso(min, m - (m - min) * 0.3); };
+  setInterval(() => {
+    if (!visibileEl(righe[0].parentElement)) return;
+    let i;
+    do { i = Math.floor(Math.random() * righe.length); } while (i === ultima && righe.length > 1);
+    ultima = i;
+    const v = stato[i];
+    v.w = lontano(v.w, 300, 700);
+    v.s = lontano(v.s, 0, 100);
+    v.r = (v.r + caso(90, 270)) % 360;   // almeno un quarto di giro
+    righe[i].style.fontVariationSettings = `'wght' ${Math.round(v.w)}, 'ROTA' ${Math.round(v.r)}, 'SIZE' ${Math.round(v.s)}`;
+  }, OGNI_MS);
+  osserva(righe[0].parentElement);
+})();
+
+// =====================================================
+//  5 · QUADRATI @ # CON LE GRIGLIE (come i quadrati grandi di Griglia_Alpha)
+//  Il glifo si appoggia SEMPRE sulla baseline e arriva alla Cap Height.
+//  Ogni 2 s cambia carattere (solo caratteri speciali), gli assi girano su tutto il loro intervallo.
+// =====================================================
+(() => {
+  const quadrati = [...document.querySelectorAll('.griglia-glifo')];
+  if (!quadrati.length) return;
+
+  // caratteri speciali del font (stesse liste di Griglia_Alpha): prima la categoria a caso, poi il carattere
+  const CATEGORIE_SPECIALI = {
+    punteggiatura: "!\"#%&'()*,-./:;?@[\\]_{}¡§«¶·»¿‐–—―‘’‚“”„†‡•…‰′″‹›",
+    simboli: "ΔΩμπ$+<=>^`|~¢£¤¥¦¨©¬®¯°±²³´¸¹¼½¾×÷˘˙˚˛˜˝⁄€℗™⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞⅟↉←↑→↓↔↕↖↗↘↙↰↱↲↴∂∅∆∏∑−√∞∫≈≠≤≥█░▒▓▯◊◌♠♣♥♦",
+  };
+  const MS_PER_CARATTERE = 2000;
+  // durate di un'andata e ritorno completa (secondi): più basse = più veloce
+  const CICLO_WGHT = 2.4, CICLO_SIZE = 3, GIRO_ROTA = 4;
+
+  const q = quadrati.map((sez) => ({
+    sez,
+    wrapper: sez.querySelector('.technical-wrapper'),
+    p: sez.querySelector('.text-grande'),
+    wght: sez.querySelector('.wght-num'),
+    larg: sez.querySelector('.bbox-width-val'),
+    pl: Number(sez.dataset.pl),
+  }));
+
+  function carattereRandom(prima) {
+    const cats = Object.values(CATEGORIE_SPECIALI);
+    let c;
+    do { const cat = Array.from(cats[Math.floor(Math.random() * cats.length)]); c = cat[Math.floor(Math.random() * cat.length)]; } while (c === prima);
+    return c;
+  }
+  // cambia solo il testo, senza toccare il marcatore della baseline
+  function setTesto(p, s) {
+    const n = p.firstChild;
+    if (n && n.nodeType === 3) { if (n.nodeValue !== s) n.nodeValue = s; }
+    else p.insertBefore(document.createTextNode(s), p.firstChild);
+  }
+
+  // filetti verticali e larghezza della bounding box
+  function aggiornaFilettiTecnici(g) {
+    const wr = g.wrapper.getBoundingClientRect();
+    const tr = g.p.getBoundingClientRect();
+    g.wrapper.style.setProperty('--box-left', `${tr.left - wr.left}px`);
+    g.wrapper.style.setProperty('--box-right', `${tr.right - wr.left}px`);
+    g.larg.textContent = Math.floor(tr.width * 6.501);
+  }
+
+  // dimensiona e posiziona il glifo in base alle linee reali (Cap Height e Baseline)
+  function adattaGlifo(g) {
+    const linee = g.wrapper.querySelectorAll('.filetto-orizzontale');
+    const lineaCap = linee[1], lineaBase = linee[3];
+    const wr = g.wrapper.getBoundingClientRect();
+    const capY = lineaCap.getBoundingClientRect().top - wr.top;
+    const baseY = lineaBase.getBoundingClientRect().top - wr.top;
+    // 1) l'altezza delle maiuscole riempie lo spazio Cap -> Baseline
+    g.p.style.fontSize = ((baseY - capY) / capRatio) + 'px';
+    g.p.style.transform = 'translateX(-50%)';
+    // 2) marcatore invisibile seduto sulla baseline reale del testo
+    let marker = g.p.querySelector('.baseline-marker');
+    if (!marker) {
+      marker = document.createElement('span');
+      marker.className = 'baseline-marker';
+      marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;';
+      g.p.appendChild(marker);
+    }
+    // 3) sposta il <p> in modo che la baseline coincida con la linea
+    g.p.style.top = '0px';
+    const offset = marker.getBoundingClientRect().top - g.p.getBoundingClientRect().top;
+    g.p.style.top = (baseY - offset) + 'px';
+    aggiornaFilettiTecnici(g);
+  }
+  const adattaTutti = () => q.forEach(adattaGlifo);
+  new ResizeObserver(adattaTutti).observe(quadrati[0]);
+  document.fonts.ready.then(adattaTutti);
+
+  // ogni 2 s un nuovo carattere speciale in entrambi i quadrati
+  setInterval(() => {
+    if (!visibileEl(quadrati[0].parentElement)) return;
+    q.forEach((g) => setTesto(g.p, carattereRandom(g.p.firstChild && g.p.firstChild.nodeValue)));
+    adattaTutti();
+  }, MS_PER_CARATTERE);
+
+  // assi: Weight 300↔700 e Size 0↔100 avanti e indietro, Rotation giro completo 0→360.
+  // Il blu gira al contrario del rosso (come Player 2 nell'alpha).
+  const onda = (t, ciclo, fase) => (1 - Math.cos((t / ciclo + fase) * Math.PI * 2)) / 2;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!visibileEl(quadrati[0].parentElement)) return;
+    const s = t / 1000;
+    q.forEach((g) => {
+      const fase = g.pl * 0.35;
+      const w = 300 + 400 * onda(s, CICLO_WGHT, fase);
+      const z = 100 * onda(s, CICLO_SIZE, fase + 0.2);
+      let r = (s / GIRO_ROTA * 360) % 360;
+      if (g.pl === 1) r = (360 - r) % 360;
+      g.p.style.fontVariationSettings = `'wght' ${w.toFixed(1)}, 'ROTA' ${r.toFixed(1)}, 'SIZE' ${z.toFixed(1)}`;
+      g.wght.textContent = Math.round(w);
+      aggiornaFilettiTecnici(g);
+    });
+  }
+  osserva(quadrati[0].parentElement);
+  if (fermo) {
+    q.forEach((g) => { g.p.style.fontVariationSettings = "'wght' 700, 'ROTA' 45, 'SIZE' 100"; g.wght.textContent = 700; });
+  } else requestAnimationFrame(frame);
+})();
+
+// =====================================================
+//  6 · VELOCITÀ: contachilometri (come Griglia_Alpha) + testo che si allunga.
+//  La velocità sale e scende da sola; SIZE del testo = velocità.
+// =====================================================
+(() => {
+  const riga = document.getElementById('velocita');
+  const cont = document.getElementById('quadrante');
+  const lancetta = document.getElementById('lancetta');
+  const numero = document.getElementById('kmh');
+  const testo = document.getElementById('testo-veloce');
+  if (!riga) return;
+  const KMH_MAX = 140;           // fondo scala
+  const ARCO = 230;              // gradi dell'arco: da -135° (0 km/h) a +95° (140 km/h)
+  const PAROLE = ['Fast', 'Faster', 'Fastest'];
+  const MS_LETTERA = 90;         // una lettera aggiunta o tolta ogni 90 ms
+  let ultimaLettera = 0;
+
+  // quadrante: pallini ogni 5 km/h e numeri ogni 10 (0 in basso a sinistra)
+  const R_DOT = 44, R_NUM = 35;  // raggi in % del contenitore
+  const pos = (v, r) => {
+    const a = (-135 + (v / KMH_MAX) * ARCO) * Math.PI / 180;
+    return [50 + r * Math.sin(a), 50 - r * Math.cos(a)];
+  };
+  for (let v = 0; v <= KMH_MAX; v += 5) {
+    const [x, y] = pos(v, R_DOT);
+    const d = document.createElement('div');
+    d.className = 'q-dot';
+    d.style.left = x + '%'; d.style.top = y + '%';
+    cont.appendChild(d);
+  }
+  for (let v = 0; v <= KMH_MAX; v += 10) {
+    const [x, y] = pos(v, R_NUM);
+    const n = document.createElement('div');
+    n.className = 'q-num';
+    n.textContent = v;
+    n.style.left = x + '%'; n.style.top = y + '%';
+    cont.appendChild(n);
+  }
+
+  let kmh = 0, obiettivo = 90, prossimoCambio = 0, tPrec = 0;
+  function mostra() {
+    numero.textContent = Math.round(kmh);
+    lancetta.style.transform = `rotate(${-135 + (kmh / KMH_MAX) * ARCO}deg)`;
+    const k = kmh / KMH_MAX;
+    testo.style.fontVariationSettings = `'wght' 500, 'ROTA' 0, 'SIZE' ${(k * 100).toFixed(1)}`;
+    // la parola va verso Fast / Faster / Fastest togliendo e aggiungendo solo le lettere di differenza
+    const obiettivoParola = PAROLE[Math.min(2, Math.floor(k * 3))];
+    const ora = testo.textContent, adesso = performance.now();
+    if (ora !== obiettivoParola && adesso - ultimaLettera > MS_LETTERA) {
+      ultimaLettera = adesso;
+      testo.textContent = obiettivoParola.startsWith(ora) ? obiettivoParola.slice(0, ora.length + 1) : ora.slice(0, -1);
+    }
+  }
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!visibileEl(riga)) { tPrec = 0; return; }
+    const dt = tPrec ? Math.min(0.1, (t - tPrec) / 1000) : 0;
+    tPrec = t;
+    // ogni 1.2–2.2 s una nuova velocità a caso su tutto l'intervallo
+    if (t > prossimoCambio) {
+      let nuovo;
+      do { nuovo = Math.random() * KMH_MAX; } while (Math.abs(nuovo - obiettivo) < 30);   // sempre un cambio visibile
+      obiettivo = nuovo;
+      prossimoCambio = t + 1200 + Math.random() * 1000;
+    }
+    kmh += (obiettivo - kmh) * (1 - Math.exp(-dt * 1.8));
+    mostra();
+  }
+  osserva(riga);
+  if (fermo) { kmh = 70; mostra(); } else requestAnimationFrame(frame);
+})();

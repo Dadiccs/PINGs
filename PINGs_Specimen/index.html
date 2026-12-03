@@ -11,37 +11,40 @@
 <body>
     <div class="pagina">
 
-        <!-- ===== 1 · PARTITA A 3 PUNTI SULLA MATRICE LED ===== -->
-        <section class="blocco partita" id="partita">
-            <h1 class="titolo-partita">PLAY PINGs!</h1>
-            <div class="quadrato-led" id="quadrato-led">
-                <div class="schermo-led"><canvas id="led-partita"></canvas></div>
-                <div class="paddle rosso" id="paddle-rosso"></div>
-                <div class="paddle blu" id="paddle-blu"></div>
-                <div class="punti pl1" data-pl="0"><span class="punto"></span><span class="punto"></span><span class="punto"></span></div>
-                <div class="punti pl2" data-pl="1"><span class="punto"></span><span class="punto"></span><span class="punto"></span></div>
+        <!-- ===== NAVIGAZIONE FISSA ===== -->
+        <nav class="nav" aria-label="Sezioni">
+            <div class="nav-barra">
+                <a class="nav-logo" href="#apertura" aria-label="Torna all'inizio">PINGs</a>
+                <div class="nav-tasti">
+                    <a class="nav-tasto" href="#video" data-sezione="video">Video</a>
+                    <a class="nav-tasto" href="#prova" data-sezione="prova"><span class="lungo">Prova il font</span><span class="corto">Prova</span></a>
+                    <a class="nav-tasto rosso" href="#partita" data-sezione="partita"><span class="lungo">Gioca e scarica ↓</span><span class="corto">Gioca ↓</span></a>
+                </div>
             </div>
-            <!-- testo provvisorio, da rivedere -->
-            <div class="sotto-matrice">
-                <p class="frase">Sei il <span class="rosso-txt">rosso</span>: muovi il mouse su e giù. Fai 3 punti per entrare.</p>
-                <p class="stato" id="stato-partita">clicca per iniziare</p>
-                <button class="salta" id="salta" type="button">salta la partita ↓</button>
-            </div>
-            <div class="etichetta in-basso-sx">SUPSI · CV524 Creative Coding · 2026/27</div>
-            <div class="etichetta in-basso-dx">x: <span id="pallina-x">0</span> y: <span id="pallina-y">0</span></div>
+        </nav>
+
+        <!-- ===== APERTURA: DMT che ruota (size e peso fissi) ===== -->
+        <section class="blocco apertura" id="apertura">
+            <h1 class="apertura-dmt">DMT</h1>
+            <div class="pallina-dmt" id="pallina-dmt" aria-hidden="true"></div>
+            <div class="etichetta in-basso-sx">DMT Var · Lineto · SUPSI CV524 Creative Coding 2026/27</div>
+            <div class="etichetta in-basso-dx">ROTA <span id="rota-dmt">45</span> · SIZE 72 · wght 500</div>
         </section>
 
-        <!-- ===== 2 · RED WIN (si sblocca vincendo) ===== -->
-        <section class="blocco win dopo-vittoria" id="win">
-            <div class="win-led"><canvas id="led-win"></canvas></div>
-            <div class="invito-scroll">
-                <div class="pallina-giu"></div>
-                <div class="etichetta in-basso-sx">scorri</div>
-            </div>
+        <!-- ===== SPECIMEN · parola gigante ===== -->
+        <section class="blocco spec nero spec-parola">
+            <span class="spec-label">Size 0, Rotation 0, Weight 700</span>
+            <p class="spec-gigante">PINGs</p>
+        </section>
+
+        <!-- ===== SPECIMEN · scritta che scorre con lo scroll della pagina ===== -->
+        <section class="blocco spec rosso spec-scorre" id="scorre">
+            <span class="spec-label">Scroll · Size 0, Rotation 0, Weight 500</span>
+            <p class="scorre-testo" id="scorre-testo">Player 1 · Red · Player 2 · Blue · Lineto ·</p>
         </section>
 
         <!-- ===== VIDEO DELLA PERFORMANCE (contenuto da definire) ===== -->
-        <section class="blocco video dopo-vittoria" id="video">
+        <section class="blocco video" id="video">
             <div class="schermo-video" id="schermo-video">
                 <!-- qui andrà il video, ad es.:
                 <video src="performance.mp4" controls playsinline preload="metadata"></video> -->
@@ -49,18 +52,111 @@
             <div class="etichetta in-basso-sx">video performance</div>
         </section>
 
+        <!-- ===== SPECIMEN · righe miste ===== -->
+        <section class="blocco spec blu spec-righe">
+            <span class="spec-label">Size, Rotation &amp; Weight / righe miste · una alla volta</span>
+            <p class="riga" style="font-variation-settings: 'wght' 700, 'ROTA' 0, 'SIZE' 0">PINGs</p>
+            <p class="riga" style="font-variation-settings: 'wght' 300, 'ROTA' 0, 'SIZE' 0">Red 1 · 0 Blue</p>
+            <p class="riga" style="font-variation-settings: 'wght' 500, 'ROTA' 0, 'SIZE' 20">SUPSI × Lineto</p>
+        </section>
+
+        <!-- ===== SPECIMEN · colonne di testo a grandezze diverse ===== -->
+        <section class="blocco spec rosso spec-colonne">
+            <span class="spec-label">Colonne di testo · grandezze diverse</span>
+            <div class="colonne-banda c14">
+                <span class="colonne-label">14px · Size 0, Rotation 0, Weight 400</span>
+                <p class="colonne-testo" lang="en">PINGs is a ping pong game for two players: red and blue. Every time the ball hits a paddle, the letters change. They get bolder, the dots spin, the dots grow and shrink. The font is DMT Var by Lineto. It is made of dots, like an LED screen, and it has three axes. Size makes the dots big or small. Rotation turns them around. Weight makes them light or bold. We made this at SUPSI, in a Creative Coding class, to play with a font instead of just looking at it. Score one point and you unlock the download.</p>
+            </div>
+            <div class="colonne-banda c20">
+                <span class="colonne-label">20px · Size 0, Rotation 0, Weight 500</span>
+                <p class="colonne-testo" lang="en">PINGs is a ping pong game for two players: red and blue. Every time the ball hits a paddle, the letters change. They get bolder, the dots spin, the dots grow and shrink. The font is DMT Var by Lineto. It is made of dots, like an LED screen, and it has three axes. Size makes the dots big or small. Rotation turns them around. Weight makes them light or bold. We made this at SUPSI, in a Creative Coding class, to play with a font instead of just looking at it. Score one point and you unlock the download.</p>
+            </div>
+            <div class="colonne-banda c32">
+                <span class="colonne-label">32px · Size 0, Rotation 0, Weight 700</span>
+                <p class="colonne-testo" lang="en">PINGs is a ping pong game for two players: red and blue. Every time the ball hits a paddle, the letters change. They get bolder, the dots spin, the dots grow and shrink. The font is DMT Var by Lineto. It is made of dots, like an LED screen, and it has three axes. Size makes the dots big or small. Rotation turns them around. Weight makes them light or bold. We made this at SUPSI, in a Creative Coding class, to play with a font instead of just looking at it. Score one point and you unlock the download.</p>
+            </div>
+        </section>
+
         <!-- ===== 3 · CARATTERI E PALLINA AUTOMATICA ===== -->
-        <section class="blocco campo-caratteri dopo-vittoria" id="caratteri">
+        <section class="blocco campo-caratteri" id="caratteri">
             <div id="lettere" role="img" aria-label="Set di caratteri DMT: dove passa la pallina il peso aumenta"></div>
             <div class="q-paddle rosso" id="q1"></div>
             <div class="q-paddle blu" id="q2"></div>
             <div class="q-palla" id="q-palla"></div>
         </section>
 
+        <!-- ===== SPECIMEN · glifi giganti con le griglie (come Griglia_Alpha) ===== -->
+        <div class="riga-glifi">
+            <section class="blocco spec rosso spec-glifo griglia-glifo" data-pl="0">
+                <div class="technical-wrapper">
+                    <div class="bbox-orizzontale-valore wght-val">w: <span class="wght-num">450</span></div>
+                    <!-- Typo Ascender (1920) -->
+                    <div class="filetto-orizzontale" style="top: 10%;"><div class="linea"></div><div class="filetto-etichetta"><span>Typo ascender</span><span>1920</span></div></div>
+                    <!-- Cap Height (1420) -->
+                    <div class="filetto-orizzontale" style="top: 30.7%;"><div class="linea"></div><div class="filetto-etichetta"><span>Cap Height</span><span>1420</span></div></div>
+                    <!-- x-Height (1124) -->
+                    <div class="filetto-orizzontale" style="top: 41%;"><div class="linea"></div><div class="filetto-etichetta"><span>x-Height</span><span>1124</span></div></div>
+                    <!-- Baseline (0) -->
+                    <div class="filetto-orizzontale" style="top: 79.6%;"><div class="linea linea-continua"></div><div class="filetto-etichetta"><span>Baseline</span><span>0</span></div></div>
+                    <!-- Typo Descender (-490) -->
+                    <div class="filetto-orizzontale filetto-ultimo" style="top: 97%;"><div class="linea"></div><div class="filetto-etichetta"><span>Typo Descender</span><span>-490</span></div></div>
+                    <!-- filetti verticali sulla bounding box del glifo -->
+                    <div class="filetto verticale sinistro"></div>
+                    <div class="filetto verticale destro"></div>
+                    <p class="text-grande">@</p>
+                    <div class="bbox-orizzontale-valore"><span class="bbox-width-val">0</span></div>
+                </div>
+            </section>
+            <section class="blocco spec blu spec-glifo griglia-glifo" data-pl="1">
+                <div class="technical-wrapper">
+                    <div class="bbox-orizzontale-valore wght-val">w: <span class="wght-num">450</span></div>
+                    <!-- Typo Ascender (1920) -->
+                    <div class="filetto-orizzontale" style="top: 10%;"><div class="linea"></div><div class="filetto-etichetta"><span>Typo ascender</span><span>1920</span></div></div>
+                    <!-- Cap Height (1420) -->
+                    <div class="filetto-orizzontale" style="top: 30.7%;"><div class="linea"></div><div class="filetto-etichetta"><span>Cap Height</span><span>1420</span></div></div>
+                    <!-- x-Height (1124) -->
+                    <div class="filetto-orizzontale" style="top: 41%;"><div class="linea"></div><div class="filetto-etichetta"><span>x-Height</span><span>1124</span></div></div>
+                    <!-- Baseline (0) -->
+                    <div class="filetto-orizzontale" style="top: 79.6%;"><div class="linea linea-continua"></div><div class="filetto-etichetta"><span>Baseline</span><span>0</span></div></div>
+                    <!-- Typo Descender (-490) -->
+                    <div class="filetto-orizzontale filetto-ultimo" style="top: 97%;"><div class="linea"></div><div class="filetto-etichetta"><span>Typo Descender</span><span>-490</span></div></div>
+                    <!-- filetti verticali sulla bounding box del glifo -->
+                    <div class="filetto verticale sinistro"></div>
+                    <div class="filetto verticale destro"></div>
+                    <p class="text-grande">#</p>
+                    <div class="bbox-orizzontale-valore"><span class="bbox-width-val">0</span></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== SPECIMEN · poster: pallini e barre ===== -->
+        <section class="blocco spec nero spec-poster">
+            <span class="spec-label">Size 0 / Size 100, Rotation 0 · Weight 600 / 400</span>
+            <p class="poster-riga"><span class="barre">====</span> PINGs</p>
+            <p class="poster-riga">Red <span class="barre">====</span> Blue</p>
+            <p class="poster-riga"><span class="barre">==</span> Paddle <span class="barre">==</span></p>
+            <p class="poster-riga">SUPSI <span class="barre">=====</span></p>
+        </section>
+
+        <!-- ===== SPECIMEN · velocità: il font si allunga col contachilometri (come Griglia_Alpha) ===== -->
+        <div class="riga-velocita" id="velocita">
+            <section class="blocco spec grigio spec-veloce">
+                <span class="spec-label">Size = velocità · Rotation 0 · Weight 500</span>
+                <p class="testo-veloce" id="testo-veloce">Fast</p>
+            </section>
+            <section class="blocco contachilometri">
+                <div class="cerchio-tratteggiato-container" id="quadrante">
+                    <div class="lancetta" id="lancetta"></div>
+                    <span class="testo-velocita"><strong id="kmh">0</strong></span>
+                </div>
+                <div class="etichetta in-basso-sx">km/h</div>
+            </section>
+        </div>
+
         <!-- ===== 4 · SCRIVI + SLIDER (stile Lineto) ===== -->
-        <section class="blocco finale dopo-vittoria">
+        <section class="blocco finale" id="prova">
             <div class="tester-box">
-                <div class="tester" id="tester" contenteditable="true" spellcheck="false" role="textbox" aria-label="Scrivi con DMT Var">PINGs</div>
+                <div class="tester" id="tester" contenteditable="true" spellcheck="false" role="textbox" aria-label="Scrivi con DMT Var">Try Me</div>
 
                 <!-- sensori facoltativi: microfono -> Weight, mano (camera) -> Rotation -->
                 <div class="sensori">
@@ -111,10 +207,28 @@
             </div>
         </section>
 
+        <!-- ===== PARTITA A 1 PUNTO SULLA MATRICE LED (in fondo) ===== -->
+        <section class="blocco partita" id="partita">
+            <h1 class="titolo-partita">PLAY PINGs!</h1>
+            <div class="quadrato-led" id="quadrato-led">
+                <div class="schermo-led"><canvas id="led-partita"></canvas></div>
+                <div class="paddle rosso" id="paddle-rosso"></div>
+                <div class="paddle blu" id="paddle-blu"></div>
+                <div class="punti pl1" data-pl="0"><span class="punto"></span></div>
+                <div class="punti pl2" data-pl="1"><span class="punto"></span></div>
+            </div>
+            <!-- testo provvisorio, da rivedere -->
+            <div class="sotto-matrice">
+                <p class="frase">Sei il <span class="rosso-txt">rosso</span>: muovi il mouse su e giù. Fai 1 punto per scaricare il font.</p>
+                <p class="stato" id="stato-partita">clicca per iniziare</p>
+                <a class="scarica" id="scarica" href="https://lineto.com/typefaces/dmt-var/pricing" target="_blank" rel="noopener">scarica DMT Var ↗</a>
+            </div>
+            <div class="etichetta in-basso-sx">SUPSI · CV524 Creative Coding · 2026/27</div>
+            <div class="etichetta in-basso-dx">x: <span id="pallina-x">0</span> y: <span id="pallina-y">0</span></div>
+        </section>
+
     </div>
 
-    <!-- canvas di lavoro per il LED wall (deve stare nella pagina per leggere gli assi del font) -->
-    <canvas id="led-sorgente" aria-hidden="true"></canvas>
 
     <script src="script.js"></script>
 </body>

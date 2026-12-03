@@ -86,9 +86,13 @@ void setup() {
   goalSound    = loadSound("goal.mp3");
   winSound     = loadSound("vittoria.mp3");
 
+  printArray(Serial.list());   // porte disponibili: la matrice è una /dev/tty.usbserial-...
   try {
-    serial = new Serial(this, "/dev/tty.usbserial-02D5B3FF", BAUD_RATE);
-  } catch (Exception e) {}
+    serial = new Serial(this, "/dev/cu.usbserial-02D5B3FF", BAUD_RATE);
+    println("Matrice collegata");
+  } catch (Exception e) {
+    println("ERRORE: matrice non trovata sulla porta seriale -> " + e.getMessage());
+  }
 
   ws = new WebsocketServer(this, 8080, "/pong");
 
