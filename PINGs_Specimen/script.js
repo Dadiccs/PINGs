@@ -231,7 +231,8 @@ const q = [0.5, 0.5];
 function ridimensionaCaratteri() {
   const W = sezCaratteri.clientWidth, H = sezCaratteri.clientHeight;
   if (!W || !H) return;
-  const C = 14, R = Math.ceil(testi.length / C);
+  // sul telefono metà colonne: il blocco diventa più lungo (vedi style.css)
+  const C = matchMedia('(max-width: 600px)').matches ? 7 : 14, R = Math.ceil(testi.length / C);
   Object.assign(g, { W, H, pw: Math.max(24, W * 0.018), ph: H * 0.2, br: Math.min(W, H) * 0.014 });
   g.fs = Math.min((W - 2 * g.pw) / C * 0.86 / 0.95, H / R * 0.8 / (capRatio * 1.45)) * 0.8;
   const gx = (W - 2 * g.pw) / C * 0.95, gy = H / R * 0.9;
@@ -772,9 +773,10 @@ const visibileEl = (el) => sulloSchermo.get(el) !== false;
   function aggiornaFilettiTecnici(g) {
     const wr = g.wrapper.getBoundingClientRect();
     const tr = g.p.getBoundingClientRect();
-    g.wrapper.style.setProperty('--box-left', `${tr.left - wr.left}px`);
-    g.wrapper.style.setProperty('--box-right', `${tr.right - wr.left}px`);
-    g.larg.textContent = Math.floor(tr.width * 6.501);
+    const pad = parseFloat(getComputedStyle(g.p).paddingLeft) || 0;   // il padding non fa parte del glifo
+    g.wrapper.style.setProperty('--box-left', `${tr.left + pad - wr.left}px`);
+    g.wrapper.style.setProperty('--box-right', `${tr.right - pad - wr.left}px`);
+    g.larg.textContent = Math.floor((tr.width - 2 * pad) * 6.501);
   }
 
   // dimensiona e posiziona il glifo in base alle linee reali (Cap Height e Baseline)
@@ -906,4 +908,25 @@ const visibileEl = (el) => sulloSchermo.get(el) !== false;
   }
   osserva(riga);
   if (fermo) { kmh = 70; mostra(); } else requestAnimationFrame(frame);
+})();
+
+// =====================================================
+//  COMPARSA DEI BLOCCHI mentre scorri (come fonts.studiofeixen.ch/ease):
+//  appena la cima di un blocco entra nello schermo, sale e appare;
+//  se torna sotto lo schermo (scorrendo su) si nasconde di nuovo, così si rianima.
+// =====================================================
+(() => {
+  const blocchi = [...document.querySelectorAll('.pagina > :not(.nav)')];
+  blocchi.forEach((b) => b.classList.add('compare'));
+  function controlla() {
+    const fondo = innerHeight;
+    blocchi.forEach((b) => {
+      const top = b.getBoundingClientRect().top;
+      b.classList.toggle('in-vista', top <= fondo);
+    });
+  }
+  let inAttesa = false;
+  addEventListener('scroll', () => { if (!inAttesa) { inAttesa = true; requestAnimationFrame(() => { inAttesa = false; controlla(); }); } }, { passive: true });
+  addEventListener('resize', controlla);
+  requestAnimationFrame(controlla);
 })();

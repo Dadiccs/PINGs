@@ -573,6 +573,8 @@ html { scroll-behavior: smooth; }
     line-height: 1;
     white-space: nowrap;
     color: #fff;
+    /* spazio attorno al glifo: quando le pillole si allungano e ruotano non vengono tagliate */
+    padding: 0.5em;
     font-size: 15vh;             /* valore provvisorio: lo calcola script.js */
 }
 .filetto-orizzontale {
@@ -716,4 +718,54 @@ html { scroll-behavior: smooth; }
 /* sul telefono i quadrati con le griglie vanno uno sotto l'altro: le etichette dei filetti restano leggibili */
 @media (max-width: 600px) {
     .riga-glifi { grid-template-columns: 1fr; }
+}
+
+/* =====================================================
+   COMPARSA DEI BLOCCHI (come fonts.studiofeixen.ch/ease):
+   il blocco parte 100px più in basso e trasparente, e sale quando entra nello schermo
+   ===================================================== */
+.compare {
+    opacity: 0;
+    transform: translate3d(0, 100px, 0);
+    transition: transform 700ms, opacity 700ms;
+}
+.compare.in-vista {
+    opacity: 1;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .compare { opacity: 1; transform: none; transition: none; }
+}
+
+/* testi diversi per computer e telefono */
+.solo-mobile { display: none; }
+
+/* =====================================================
+   SOLO TELEFONO (fino a 600px)
+   ===================================================== */
+@media (max-width: 600px) {
+    /* alfabeto con la pallina: 7 colonne (script.js) e blocco più lungo */
+    .campo-caratteri { aspect-ratio: 3 / 5; }
+
+    /* contachilometri quadrato a tutta larghezza, subito sotto il testo Fast / Faster / Fastest */
+    .riga-velocita { grid-template-columns: 1fr; }
+    .riga-velocita .contachilometri { order: -1; }
+    .spec-veloce { min-height: 42vw; }
+
+    /* gioco più grande, palette verticali e sottili ai lati della matrice */
+    .partita {
+        aspect-ratio: auto;
+        padding: 24px 0 44px;
+        gap: 18px;
+    }
+    .quadrato-led {
+        height: auto;
+        width: calc(100% - 76px);
+    }
+    .paddle { width: 12px; height: 21%; }
+    .paddle.rosso { left: -24px; }
+    .paddle.blu { right: -24px; }
+    .sotto-matrice { padding: 0 16px; }
+    .solo-desktop { display: none; }
+    .solo-mobile { display: inline; }
 }
